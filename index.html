@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shabuddin Fruit Shop</title>
+<meta name="claude:search" content="একটি ফলের দোকানের বাংলা ওয়েবসাইট। ফল বাছাই করে WhatsApp-এ অর্ডার পাঠানো বা ফোন করা যায়। সবুজ ও হলুদ রঙের, ফোন ও ট্যাবে চলে।">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3faee;--card:#fff;--ink:#14301f;--leaf:#17643a;--mango:#ffc327;--line:#cfe3c6;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1f15;--card:#182d1f;--ink:#ecf6e8;--line:#2c4a35;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1f15;--card:#182d1f;--ink:#ecf6e8;--line:#2c4a35;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:18px/1.6 "Hind Siliguri",sans-serif;padding-bottom:90px}
+h1,h2{font-family:"Baloo Da 2",sans-serif;line-height:1.25}
+header{box-shadow:0 14px 34px #0e3d2255;background:linear-gradient(135deg,#0f5132,#2f9e58 60%,#f08a24);color:#fff;padding:40px 20px 48px;border-radius:0 0 50% 50%/0 0 36px 36px}
+header div,main{max-width:760px;margin:auto}
+h1{font-size:clamp(2.3rem,9vw,4rem)}
+header span{display:block;font-size:3rem;letter-spacing:8px}
+main{padding:28px 16px}
+h2{margin:8px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:28px}
+.fruit{font:inherit;color:inherit;background:var(--card);border:3px solid var(--line);border-radius:20px;box-shadow:0 8px 22px #14301f1f;padding:16px 8px;cursor:pointer;transition:transform .25s,box-shadow .25s,border-color .25s}
+.fruit:hover{transform:translateY(-4px);box-shadow:0 16px 30px #14301f33}
+.fruit small{display:block}
+.fruit:disabled{opacity:.45}
+input,select,.btn{font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;margin-bottom:8px}
+.row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.fruit b{display:block;font-size:3rem;line-height:1.3}
+.fruit:active{transform:scale(.95)}
+.fruit[aria-pressed=true]{border-color:var(--mango);box-shadow:inset 0 0 0 3px var(--mango)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+nav a{flex:1;max-width:300px;text-align:center;text-decoration:none;border-radius:99px;padding:12px;font-weight:600;background:var(--mango);color:#14301f}
+nav a+a{background:var(--leaf);color:#fff}
+</style>
+</head>
+<body>
+<header><div>
+<span aria-hidden="true">🥭🍌🍎</span>
+<h1 id="name"></h1>
+<p>তাজা ফল কিনুন। পছন্দের ফল বেছে WhatsApp-এ অর্ডার পাঠান। ডেলিভারি শুধু নোয়াখালী জেলার ভেতরে।</p>
+</div></header>
+<main>
+<h2>কোন ফল লাগবে?</h2>
+<div class="grid" id="grid"></div>
+<p>এখানকার দাম নমুনা। আসল দাম অর্ডারের সময় জেনে নিন।</p>
+<div id="cart"></div>
+<p><strong id="total"></strong></p>
+<h2>ডেলিভারি এলাকা</h2>
+<select id="area" aria-label="উপজেলা"><option value="">আপনার উপজেলা বাছুন</option></select>
+<input id="place" autocomplete="street-address" aria-label="আপনার জায়গার নাম" placeholder="আপনার জায়গার নাম (গ্রাম / বাজার / রোড / বাড়ি)">
+<input id="mobile" type="tel" inputmode="numeric" autocomplete="tel" aria-label="আপনার ফোন নম্বর" placeholder="আপনার ফোন নম্বর (01XXXXXXXXX)">
+<p id="warn" role="alert"></p>
+<p>নোয়াখালীর বাইরে ডেলিভারি দেওয়া হয় না।</p>
+<h2>দোকানের ঠিকানা</h2>
+<p id="address"></p>
+<p id="hours"></p>
+<p><a href="#admin" style="color:inherit">অ্যাডমিন</a></p>
+<section id="admin" hidden>
+<h2>অ্যাডমিন প্যানেল</h2>
+<p id="msg" role="status"></p>
+<div id="login"><input id="email" type="email" placeholder="Admin email"><input id="pass" type="password" placeholder="Password"><button class="btn" id="in">লগইন</button></div>
+<div id="panel" hidden><div id="rows"></div><button class="btn" id="add">নতুন ফল যোগ করুন</button><button class="btn" id="save">সেভ করুন</button><button class="btn" id="out">লগআউট</button></div>
+</section>
+</main>
+<nav><a id="call">ফোন করুন</a><a id="wa" target="_blank" rel="noopener">WhatsApp অর্ডার</a></nav>
+<script>
+// Firebase console থেকে পাওয়া config এখানে বসান
+const firebaseConfig = null;
+const SHOP={name:"Shabuddin Fruit Shop",phone:"8801602484115",address:"নোয়াখালী",hours:""};
+let fruits=["🥭 আম","🍌 কলা","🍎 আপেল","🍊 কমলা / মাল্টা","🍇 আঙুর","🍉 তরমুজ","🍍 আনারস","🍐 নাশপাতি"].map((n,j)=>({name:n,price:[120,110,320,280,450,60,80,400][j],stock:true}));
+const $=id=>document.getElementById(id), picked=new Set();
+for(const k of ["name","address","hours"])$(k).textContent=SHOP[k];
+for(const u of ["নোয়াখালী সদর","বেগমগঞ্জ","চাটখিল","কোম্পানীগঞ্জ","হাতিয়া","সেনবাগ","সোনাইমুড়ী","সুবর্ণচর","কবিরহাট"])$("area").add(new Option(u,u));
+const qty={};
+function link(){let sum=0,unknown=false;const lines=[...picked].map(n=>{const f=fruits.find(x=>x.name===n),k=qty[n]||0;if(f.price)sum+=f.price*k;else unknown=true;return n+" "+k+" কেজি"});
+$("total").textContent=picked.size?"মোট (আনুমানিক): ৳"+sum+(unknown?" + বাকি ফলের দাম":""):"";
+const t=picked.size?"অর্ডার:\n"+lines.join("\n")+"\n"+$("total").textContent+"\nউপজেলা: "+$("area").value+"\nজায়গা: "+$("place").value+"\nফোন: "+$("mobile").value:"আজকের ফলের দাম জানতে চাই।";$("wa").href="https://wa.me/"+SHOP.phone+"?text="+encodeURIComponent(t)}
+function cart(){$("cart").textContent="";for(const n of picked){const l=document.createElement("label"),i=document.createElement("input");i.type="number";i.min="0.5";i.step="0.5";i.value=qty[n]=qty[n]||1;i.oninput=()=>{qty[n]=Math.max(0,+i.value);link()};l.append(n+" — কত কেজি?",i);$("cart").append(l)}link()}
+function draw(){$("grid").textContent="";picked.clear();$("cart").textContent="";for(const f of fruits){const b=document.createElement("button"),s=document.createElement("small");b.className="fruit";b.textContent=f.name;b.disabled=!f.stock;s.textContent=!f.stock?"স্টক নেই":f.price?"৳"+f.price+" / কেজি":"দাম জানতে ফোন করুন";b.append(s);b.setAttribute("aria-pressed","false");b.onclick=()=>{const on=!picked.has(f.name);on?picked.add(f.name):picked.delete(f.name);b.setAttribute("aria-pressed",on);cart()};$("grid").append(b)}link()}
+$("area").onchange=link;
+$("place").oninput=link;
+$("mobile").oninput=()=>{$("warn").textContent="";link()};
+$("wa").onclick=e=>{if(!picked.size)return;const bad=!$("area").value?"area":!/^(\+?88)?01[3-9]\d{8}$/.test($("mobile").value.replace(/[\s-]/g,""))?"mobile":"";if(bad){e.preventDefault();$("warn").textContent=bad=="area"?"আগে উপজেলা বাছুন।":"সঠিক ফোন নম্বর ইংরেজি সংখ্যায় লিখুন।";$(bad).focus()}};
+$("call").href="tel:+"+SHOP.phone;
+const show=()=>{$("admin").hidden=location.hash!="#admin"};addEventListener("hashchange",show);show();draw();
+function row(f){const d=document.createElement("div");d.className="row";d.innerHTML='<input aria-label="নাম"><input aria-label="দাম" type="number" min="0" placeholder="দাম"><label><input type="checkbox" style="width:auto"> স্টক</label>';const i=d.querySelectorAll("input");i[0].value=f.name;i[1].value=f.price;i[2].checked=f.stock;$("rows").append(d)}
+async function start(){
+if(!firebaseConfig){$("msg").textContent="অ্যাডমিন চালু করতে আগে Firebase সেটআপ করতে হবে।";$("in").disabled=true;return}
+for(const n of ["app","auth","firestore"])await new Promise((ok,no)=>{const x=document.createElement("script");x.src="https://www.gstatic.com/firebasejs/10.12.2/firebase-"+n+"-compat.js";x.onload=ok;x.onerror=no;document.head.append(x)});
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(), doc=firebase.firestore().doc("shop/fruits"), say=t=>$("msg").textContent=t;
+const fill=()=>{$("rows").textContent="";fruits.forEach(row)};
+doc.onSnapshot(s=>{if(s.exists){fruits=s.data().list;draw();fill()}});
+auth.onAuthStateChanged(u=>{$("login").hidden=!!u;$("panel").hidden=!u;if(u)fill()});
+$("in").onclick=()=>auth.signInWithEmailAndPassword($("email").value,$("pass").value).then(()=>say("")).catch(()=>say("ইমেইল বা পাসওয়ার্ড ভুল।"));
+$("out").onclick=()=>auth.signOut();
+$("add").onclick=()=>row({name:"",price:"",stock:true});
+$("save").onclick=()=>{const list=[...$("rows").children].map(d=>{const i=d.querySelectorAll("input");return{name:i[0].value.trim(),price:i[1].value,stock:i[2].checked}}).filter(f=>f.name);doc.set({list}).then(()=>say("সেভ হয়েছে।")).catch(()=>say("সেভ হয়নি। আবার চেষ্টা করুন।"))};
+}
+start();
+</script>
+</body>
+</html>
