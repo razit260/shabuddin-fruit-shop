@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- VERSION 6 -->
 <html lang="bn">
 <head>
 <meta charset="utf-8">
@@ -33,6 +34,9 @@ input,select,.btn{font:inherit;padding:10px;border-radius:12px;border:1px solid 
 .fruit[aria-pressed=true]{border-color:var(--mango);box-shadow:inset 0 0 0 3px var(--mango)}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}
 nav a{flex:1;max-width:300px;text-align:center;text-decoration:none;border-radius:99px;padding:12px;font-weight:600;background:var(--mango);color:#14301f}
+@media(max-width:480px){nav{gap:6px}nav a{font-size:15px;padding:10px 4px;min-width:0}}
+#direct{background:#f08a24;color:#14301f}
+#call{background:var(--mango);color:#14301f}
 nav a+a{background:var(--leaf);color:#fff}
 </style>
 </head>
@@ -62,13 +66,20 @@ nav a+a{background:var(--leaf);color:#fff}
 <h2>অ্যাডমিন প্যানেল</h2>
 <p id="msg" role="status"></p>
 <div id="login"><input id="email" type="email" placeholder="Admin email"><input id="pass" type="password" placeholder="Password"><button class="btn" id="in">লগইন</button></div>
-<div id="panel" hidden><div id="rows"></div><button class="btn" id="add">নতুন ফল যোগ করুন</button><button class="btn" id="save">সেভ করুন</button><button class="btn" id="out">লগআউট</button></div>
+<div id="panel" hidden><h2>অর্ডার</h2><div id="orders"></div><h2>ফল ও দাম</h2><div id="rows"></div><button class="btn" id="add">নতুন ফল যোগ করুন</button><button class="btn" id="save">সেভ করুন</button><button class="btn" id="out">লগআউট</button></div>
 </section>
 </main>
-<nav><a id="call">ফোন করুন</a><a id="wa" target="_blank" rel="noopener">WhatsApp অর্ডার</a></nav>
+<nav><a id="direct" href="#" role="button">অর্ডার করুন</a><a id="call">ফোন করুন</a><a id="wa" target="_blank" rel="noopener">WhatsApp অর্ডার</a></nav>
 <script>
 // Firebase console থেকে পাওয়া config এখানে বসান
-const firebaseConfig = null;
+const firebaseConfig = {
+  apiKey: "AIzaSyC7z3JqotbfCrkKwUDapJiSWAO4zm_efYU",
+  authDomain: "shabuddin-fruit-shop.firebaseapp.com",
+  projectId: "shabuddin-fruit-shop",
+  storageBucket: "shabuddin-fruit-shop.firebasestorage.app",
+  messagingSenderId: "116391008429",
+  appId: "1:116391008429:web:ca25cf99df7285302a0e24"
+};
 const SHOP={name:"Shabuddin Fruit Shop",phone:"8801602484115",address:"নোয়াখালী",hours:""};
 let fruits=["🥭 আম","🍌 কলা","🍎 আপেল","🍊 কমলা / মাল্টা","🍇 আঙুর","🍉 তরমুজ","🍍 আনারস","🍐 নাশপাতি"].map((n,j)=>({name:n,price:[120,110,320,280,450,60,80,400][j],stock:true}));
 const $=id=>document.getElementById(id), picked=new Set();
@@ -83,7 +94,8 @@ function draw(){$("grid").textContent="";picked.clear();$("cart").textContent=""
 $("area").onchange=link;
 $("place").oninput=link;
 $("mobile").oninput=()=>{$("warn").textContent="";link()};
-$("wa").onclick=e=>{if(!picked.size)return;const bad=!$("area").value?"area":!/^(\+?88)?01[3-9]\d{8}$/.test($("mobile").value.replace(/[\s-]/g,""))?"mobile":"";if(bad){e.preventDefault();$("warn").textContent=bad=="area"?"আগে উপজেলা বাছুন।":"সঠিক ফোন নম্বর ইংরেজি সংখ্যায় লিখুন।";$(bad).focus()}};
+function check(e){const bad=!$("area").value?"area":!/^(\+?88)?01[3-9]\d{8}$/.test($("mobile").value.replace(/[\s-]/g,""))?"mobile":"";if(bad){e.preventDefault();$("warn").textContent=bad=="area"?"আগে উপজেলা বাছুন।":"সঠিক ফোন নম্বর ইংরেজি সংখ্যায় লিখুন।";$(bad).focus()}return !bad}
+$("wa").onclick=e=>{if(picked.size)check(e)};
 $("call").href="tel:+"+SHOP.phone;
 const show=()=>{$("admin").hidden=location.hash!="#admin"};addEventListener("hashchange",show);show();draw();
 function row(f){const d=document.createElement("div");d.className="row";d.innerHTML='<input aria-label="নাম"><input aria-label="দাম" type="number" min="0" placeholder="দাম"><label><input type="checkbox" style="width:auto"> স্টক</label>';const i=d.querySelectorAll("input");i[0].value=f.name;i[1].value=f.price;i[2].checked=f.stock;$("rows").append(d)}
@@ -95,12 +107,23 @@ const auth=firebase.auth(), doc=firebase.firestore().doc("shop/fruits"), say=t=>
 const fill=()=>{$("rows").textContent="";fruits.forEach(row)};
 doc.onSnapshot(s=>{if(s.exists){fruits=s.data().list;draw();fill()}});
 auth.onAuthStateChanged(u=>{$("login").hidden=!!u;$("panel").hidden=!u;if(u)fill()});
-$("in").onclick=()=>auth.signInWithEmailAndPassword($("email").value,$("pass").value).then(()=>say("")).catch(()=>say("ইমেইল বা পাসওয়ার্ড ভুল।"));
+const db=firebase.firestore();let stop;
+$("direct").hidden=false;
+$("direct").onclick=async e=>{e.preventDefault();const w=$("warn");
+if(!picked.size||[...picked].some(n=>!qty[n])){w.textContent="আগে ফল বেছে কত কেজি লিখুন।";w.scrollIntoView();return}
+if(!check(e))return;const b=$("direct");if(b.dataset.busy)return;b.dataset.busy=1;w.textContent="অর্ডার পাঠানো হচ্ছে…";
+try{await db.collection("orders").add({items:[...picked].map(n=>n+" "+qty[n]+" কেজি").join(", "),total:$("total").textContent,area:$("area").value,place:$("place").value,mobile:$("mobile").value,time:firebase.firestore.FieldValue.serverTimestamp()});draw();w.textContent="আপনার অর্ডার পাওয়া গেছে। আমরা ফোন করব।"}catch(x){w.textContent="অর্ডার যায়নি। ফোন করুন।"}
+delete b.dataset.busy;w.scrollIntoView()};
+auth.onAuthStateChanged(u=>{if(stop)stop();stop=null;$("orders").textContent="";if(!u)return;
+stop=db.collection("orders").orderBy("time","desc").limit(50).onSnapshot(q=>{$("orders").textContent=q.empty?"এখনো কোনো অর্ডার নেই।":"";q.forEach(d=>{const o=d.data(),p=document.createElement("p"),x=document.createElement("button");p.style.whiteSpace="pre-line";p.textContent=[o.time?o.time.toDate().toLocaleString("bn-BD"):"",o.items,o.total,o.area+", "+o.place,"ফোন: "+o.mobile].join("\n");x.className="btn";x.textContent="মুছে ফেলুন";x.onclick=()=>d.ref.delete();$("orders").append(p,x)})},()=>say("অর্ডার দেখা যাচ্ছে না। Rules চেক করুন।"))});
+$("in").onclick=()=>auth.signInWithEmailAndPassword($("email").value.trim(),$("pass").value).then(()=>say("")).catch(x=>say("লগইন হয়নি: "+x.code));
 $("out").onclick=()=>auth.signOut();
 $("add").onclick=()=>row({name:"",price:"",stock:true});
 $("save").onclick=()=>{const list=[...$("rows").children].map(d=>{const i=d.querySelectorAll("input");return{name:i[0].value.trim(),price:i[1].value,stock:i[2].checked}}).filter(f=>f.name);doc.set({list}).then(()=>say("সেভ হয়েছে।")).catch(()=>say("সেভ হয়নি। আবার চেষ্টা করুন।"))};
 }
+$("direct").onclick=e=>{e.preventDefault();$("warn").textContent="অর্ডার সিস্টেম চালু হয়নি। পেজ রিফ্রেশ করুন, অথবা WhatsApp-এ অর্ডার দিন।";$("warn").scrollIntoView()};
 start();
 </script>
 </body>
 </html>
+ 
